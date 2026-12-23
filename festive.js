@@ -42,6 +42,14 @@ css.textContent=[
 ".xmas-greet:after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,236,190,.35),transparent);transform:skewX(-18deg);animation:xmasSheen 5.5s ease-in-out 1.6s infinite}",
 "@keyframes xmasSheen{0%{left:-40%}28%,100%{left:130%}}",
 "body.menu-open .xmas-lights{opacity:0}",
+".xmas-hat{position:absolute;pointer-events:none;z-index:2;transform-origin:30% 90%;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}",
+".xmas-hat svg{display:block;width:100%;height:100%;overflow:visible}",
+".xmas-hat-logo{transform:rotate(-16deg);animation:xmasHatIn .7s cubic-bezier(.34,1.56,.64,1) .5s both}",
+"@keyframes xmasHatIn{from{opacity:0;transform:translateY(-14px) rotate(-30deg)}to{opacity:1;transform:rotate(-16deg)}}",
+".xmas-hat-btn{width:30px;height:27px;left:-6px;top:-12px;transform:rotate(-22deg)}",
+".back-to-top{overflow:visible}",
+".xmas-hat .pom{transform-box:fill-box;transform-origin:center;animation:xmasPom 3.6s ease-in-out infinite}",
+"@keyframes xmasPom{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg) translateY(1px)}}",
 "@media(max-width:760px){.xmas-greet{font-size:8px;letter-spacing:.18em;padding:7px 12px 7px 9px;margin-bottom:14px}}",
 "@media(prefers-reduced-motion:reduce){.xmas-greet,.xmas-greet svg,.xmas-greet:after,.xmas-lights .bulb{animation:none;opacity:1;transform:none}.xmas-spark{display:none}}"
 ].join("");
@@ -61,6 +69,37 @@ syncLang();
 new MutationObserver(syncLang).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
 var heroContent=document.querySelector(".hero-content");
 if(heroContent)heroContent.insertBefore(greet,heroContent.firstChild);
+
+/* ---------- Santa hats on the logo and the floating button ---------- */
+var HAT='<svg viewBox="0 0 64 56" aria-hidden="true"><defs>'+
+  '<linearGradient id="xhR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4a57"/><stop offset=".55" stop-color="#d71f33"/><stop offset="1" stop-color="#8f1222"/></linearGradient>'+
+  '<linearGradient id="xhW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e3ec"/></linearGradient>'+
+  '<radialGradient id="xhP" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfdbe6"/></radialGradient></defs>'+
+  '<path d="M9 42 C12 24 24 9 41 6 C50 5 57 10 58 17 C55 13 49 12 45 15 C40 19 44 31 50 42 Z" fill="url(#xhR)"/>'+
+  '<path d="M41 6 C50 5 57 10 58 17 C55 13 49 12 45 15 C43 17 42.5 21 43.5 25 C38 18 37 10 41 6Z" fill="#000" opacity=".16"/>'+
+  '<rect x="4" y="38" width="52" height="13" rx="6.5" fill="url(#xhW)"/>'+
+  '<path d="M9 41.5h42" stroke="#b9c7d4" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="1.2 3.2" opacity=".8"/>'+
+  '<circle class="pom" cx="58" cy="19" r="6.2" fill="url(#xhP)"/></svg>';
+function hatOnLogo(){
+  var logo=document.querySelector(".header .logo");if(!logo)return;
+  var a=logo.parentNode;if(getComputedStyle(a).position==="static")a.style.position="relative";
+  a.style.display="inline-block";
+  var hat=a.querySelector(".xmas-hat-logo");
+  if(!hat){hat=document.createElement("span");hat.className="xmas-hat xmas-hat-logo";hat.innerHTML=HAT;a.appendChild(hat)}
+  // the logo image is drawn 3:1 inside its box (object-fit: contain, left aligned)
+  var bw=logo.offsetWidth,bh=logo.offsetHeight,dh=Math.min(bh,bw/3),dw=dh*3,top=logo.offsetTop+(bh-dh)/2,left=logo.offsetLeft;
+  var mono=dw*.279,hw=mono*.78;
+  hat.style.width=hw+"px";hat.style.height=(hw*56/64)+"px";
+  hat.style.left=(left+dw*.073-hw*.1)+"px";hat.style.top=(top-hw*.2)+"px";
+}
+function hatOnButton(){
+  var b=document.getElementById("backToTop");if(!b||b.querySelector(".xmas-hat-btn"))return;
+  var hat=document.createElement("span");hat.className="xmas-hat xmas-hat-btn";hat.innerHTML=HAT;b.appendChild(hat);
+}
+function placeHats(){hatOnLogo();hatOnButton()}
+var logoImg=document.querySelector(".header .logo");
+if(logoImg&&!logoImg.complete)logoImg.addEventListener("load",hatOnLogo);
+placeHats();window.addEventListener("resize",hatOnLogo);
 
 /* ---------- draped garland of twinkling lights under the header ---------- */
 var header=document.getElementById("header"),garland=null,bulbPts=[];
