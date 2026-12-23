@@ -30,16 +30,20 @@ css.textContent=[
 ".xmas-greet svg{width:15px;height:15px;flex:0 0 auto;color:#f7d58c;filter:drop-shadow(0 0 6px rgba(245,199,107,.8));animation:xmasSpin 9s linear infinite}",
 "@keyframes xmasIn{to{opacity:1;transform:none}}",
 "@keyframes xmasSpin{to{transform:rotate(360deg)}}",
-".xmas-lights{position:absolute;left:0;right:0;bottom:-7px;height:10px;pointer-events:none;overflow:hidden}",
-".xmas-lights i{position:absolute;inset:0;background-repeat:repeat-x;background-size:66px 10px;animation:xmasTwinkle 2.4s ease-in-out infinite}",
-".xmas-lights i:nth-child(1){background-image:radial-gradient(circle at 11px 5px,#2db6ff 0 2.2px,rgba(45,182,255,.45) 3px,transparent 5px);}",
-".xmas-lights i:nth-child(2){background-image:radial-gradient(circle at 33px 5px,#f7c96b 0 2.2px,rgba(247,201,107,.45) 3px,transparent 5px);animation-delay:-.8s}",
-".xmas-lights i:nth-child(3){background-image:radial-gradient(circle at 55px 5px,#ff4d5e 0 2.2px,rgba(255,77,94,.45) 3px,transparent 5px);animation-delay:-1.6s}",
-".xmas-lights:before{content:'';position:absolute;left:0;right:0;top:4px;height:1px;background:rgba(255,255,255,.08)}",
-"@keyframes xmasTwinkle{0%,100%{opacity:1}50%{opacity:.25}}",
+".xmas-lights{position:absolute;left:0;right:0;bottom:-3px;height:30px;pointer-events:none;overflow:visible}",
+".xmas-lights svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}",
+".xmas-lights .wire{fill:none;stroke:rgba(255,236,200,.22);stroke-width:.8}",
+".xmas-lights .bulb{transform-box:fill-box;transform-origin:center;animation:xmasGlow var(--d,3s) ease-in-out var(--o,0s) infinite}",
+"@keyframes xmasGlow{0%,100%{opacity:.35}45%{opacity:1}60%{opacity:.9}}",
+".xmas-spark{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;color:#fff6dc;pointer-events:none;filter:drop-shadow(0 0 4px rgba(255,214,140,.95)) drop-shadow(0 0 10px rgba(255,200,110,.6));animation:xmasSpark .95s cubic-bezier(.3,.7,.4,1) forwards}",
+".xmas-spark svg{width:100%;height:100%;display:block}",
+"@keyframes xmasSpark{0%{opacity:0;transform:scale(.1) rotate(0)}35%{opacity:1;transform:scale(1) rotate(45deg)}100%{opacity:0;transform:scale(.2) rotate(110deg)}}",
+".xmas-greet{position:relative;overflow:hidden}",
+".xmas-greet:after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,236,190,.35),transparent);transform:skewX(-18deg);animation:xmasSheen 5.5s ease-in-out 1.6s infinite}",
+"@keyframes xmasSheen{0%{left:-40%}28%,100%{left:130%}}",
 "body.menu-open .xmas-lights{opacity:0}",
 "@media(max-width:760px){.xmas-greet{font-size:8px;letter-spacing:.18em;padding:7px 12px 7px 9px;margin-bottom:14px}}",
-"@media(prefers-reduced-motion:reduce){.xmas-greet,.xmas-greet svg,.xmas-lights i{animation:none;opacity:1;transform:none}}"
+"@media(prefers-reduced-motion:reduce){.xmas-greet,.xmas-greet svg,.xmas-greet:after,.xmas-lights .bulb{animation:none;opacity:1;transform:none}.xmas-spark{display:none}}"
 ].join("");
 document.head.appendChild(css);
 
@@ -58,9 +62,44 @@ new MutationObserver(syncLang).observe(document.documentElement,{attributes:true
 var heroContent=document.querySelector(".hero-content");
 if(heroContent)heroContent.insertBefore(greet,heroContent.firstChild);
 
-/* ---------- string of lights under the header ---------- */
-var header=document.getElementById("header");
-if(header){var lights=document.createElement("div");lights.className="xmas-lights";lights.setAttribute("aria-hidden","true");lights.innerHTML="<i></i><i></i><i></i>";header.appendChild(lights)}
+/* ---------- draped garland of twinkling lights under the header ---------- */
+var header=document.getElementById("header"),garland=null,bulbPts=[];
+var SVGNS="http://www.w3.org/2000/svg";
+var BULB_COLORS=[["#fff3d6","rgba(255,226,170,"],["#f7c96b","rgba(247,190,90,"],["#fff3d6","rgba(255,226,170,"],["#bfe6ff","rgba(120,200,255,"]];
+function buildGarland(){
+  if(!header)return;
+  if(!garland){garland=document.createElement("div");garland.className="xmas-lights";garland.setAttribute("aria-hidden","true");header.appendChild(garland)}
+  var w=Math.max(320,header.clientWidth||window.innerWidth),span=w<760?96:132,n=Math.max(3,Math.round(w/span));span=w/n;
+  var sag=w<760?8:10,top=3,svg='<svg xmlns="'+SVGNS+'" viewBox="0 0 '+w+' 30" preserveAspectRatio="none"><defs>';
+  BULB_COLORS.forEach(function(c,i){svg+='<radialGradient id="xg'+i+'"><stop offset="0" stop-color="'+c[0]+'"/><stop offset=".25" stop-color="'+c[1]+'.85)"/><stop offset="1" stop-color="'+c[1]+'0)"/></radialGradient>'});
+  svg+='</defs><path class="wire" d="';
+  for(var k=0;k<n;k++){var x0=k*span;svg+=(k?"":"M"+x0+" "+top)+" Q"+(x0+span/2)+" "+(top+sag*2)+" "+(x0+span)+" "+top}
+  svg+='"/>';
+  bulbPts=[];var idx=0;
+  for(k=0;k<n;k++){
+    [.18,.5,.82].forEach(function(tt){
+      var x0=k*span,x=(1-tt)*(1-tt)*x0+2*(1-tt)*tt*(x0+span/2)+tt*tt*(x0+span),y=(1-tt)*(1-tt)*top+2*(1-tt)*tt*(top+sag*2)+tt*tt*top;
+      y+=2.2;var c=idx%BULB_COLORS.length,d=(2.2+Math.random()*2.8).toFixed(2),o=(-Math.random()*5).toFixed(2);
+      svg+='<g class="bulb" style="--d:'+d+'s;--o:'+o+'s"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="8" fill="url(#xg'+c+')"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="1.6" fill="'+BULB_COLORS[c][0]+'"/></g>';
+      bulbPts.push([x/w,y]);idx++;
+    });
+  }
+  garland.innerHTML=svg+"</svg>";
+}
+var STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z"/></svg>';
+function sparkle(){
+  if(!garland||!bulbPts.length||document.hidden||document.body.classList.contains("menu-open"))return;
+  var p=bulbPts[Math.floor(Math.random()*bulbPts.length)],el=document.createElement("span");
+  el.className="xmas-spark";el.innerHTML=STAR;
+  var sz=14+Math.random()*12;el.style.width=el.style.height=sz+"px";el.style.margin=(-sz/2)+"px 0 0 "+(-sz/2)+"px";
+  el.style.left=(p[0]*100)+"%";el.style.top=p[1]+"px";
+  garland.appendChild(el);setTimeout(function(){el.remove()},1000);
+}
+if(header){
+  buildGarland();
+  var rT;window.addEventListener("resize",function(){clearTimeout(rT);rT=setTimeout(buildGarland,150)});
+  if(!reduce)(function loop(){sparkle();if(Math.random()<.35)setTimeout(sparkle,180);setTimeout(loop,380+Math.random()*520)})();
+}
 
 /* ---------- snowfall ---------- */
 if(reduce)return;
